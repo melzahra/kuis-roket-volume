@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuis Roket Volume</title>
+<style>
+  :root{
+    --ungu:#2b1b6b; --ungu2:#4527a0; --kuning:#ffd54f; --oranye:#ff9100;
+    --hijau:#2ecc71; --merah:#ff5252; --biru:#29b6f6; --pink:#ff6ec7; --putih:#ffffff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{
+    font-family:"Comic Sans MS","Chalkboard SE","Trebuchet MS","Segoe UI",Arial,sans-serif;
+    background:radial-gradient(ellipse at top,#3a1d8f 0%,#1a0f4d 55%,#0b0626 100%) fixed;
+    color:var(--putih);
+    overflow-x:hidden;
+    line-height:1.35;
+  }
+  #stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .star{position:absolute;background:#fff;border-radius:50%;animation:twinkle 3s infinite ease-in-out}
+  @keyframes twinkle{0%,100%{opacity:.2;transform:scale(.8)}50%{opacity:1;transform:scale(1.3)}}
+
+  .wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:14px 14px 40px}
+  .screen{display:none}
+  .screen.aktif{display:block;animation:muncul .5s ease}
+  @keyframes muncul{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+  /* ---------- LAYAR AWAL ---------- */
+  .kartu{
+    background:rgba(255,255,255,.1);
+    border:3px solid rgba(255,255,255,.25);
+    border-radius:28px;
+    padding:clamp(18px,4vw,36px);
+    backdrop-filter:blur(4px);
+    box-shadow:0 10px 40px rgba(0,0,0,.4);
+  }
+  #awal{text-align:center;padding-top:4vh}
+  .roket-besar{font-size:clamp(70px,16vw,130px);display:inline-block;animation:melayang 2.4s infinite ease-in-out}
+  @keyframes melayang{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-16px) rotate(6deg)}}
+  h1{
+    font-size:clamp(2rem,6vw,3.6rem);
+    color:var(--kuning);
+    text-shadow:0 4px 0 #e65100,0 8px 18px rgba(0,0,0,.5);
+    margin:6px 0 8px;
+  }
+  .sub{font-size:clamp(1.1rem,2.6vw,1.6rem);margin-bottom:20px;opacity:.95}
+  label.nama{display:block;font-size:clamp(1.2rem,3vw,1.7rem);font-weight:bold;margin-bottom:10px}
+  #inputNama{
+    width:min(480px,100%);
+    font:inherit;font-size:clamp(1.3rem,3.4vw,2rem);
+    padding:14px 18px;border-radius:18px;border:4px solid var(--kuning);
+    text-align:center;color:var(--ungu);background:#fff;outline:none;
+  }
+  #inputNama:focus{border-color:var(--pink);box-shadow:0 0 0 6px rgba(255,110,199,.35)}
+  .pesan-error{color:#ffeb3b;font-size:1.2rem;min-height:1.6em;margin-top:8px;font-weight:bold}
+  .goyang{animation:goyang .4s}
+  @keyframes goyang{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+
+  .tombol{
+    font:inherit;font-weight:bold;cursor:pointer;
+    font-size:clamp(1.3rem,3.4vw,2rem);
+    padding:14px 34px;border:none;border-radius:60px;
+    color:#fff;background:linear-gradient(180deg,#ff9100,#e65100);
+    box-shadow:0 7px 0 #a63c00,0 14px 24px rgba(0,0,0,.4);
+    transition:transform .12s, box-shadow .12s;
+    margin-top:14px;
+  }
+  .tombol:hover{transform:translateY(-2px)}
+  .tombol:active{transform:translateY(5px);box-shadow:0 2px 0 #a63c00}
+  .tombol.hijau{background:linear-gradient(180deg,#43e97b,#1fa84f);box-shadow:0 7px 0 #137a36,0 14px 24px rgba(0,0,0,.4)}
+  .tombol.biru{background:linear-gradient(180deg,#4fc3f7,#0288d1);box-shadow:0 7px 0 #01579b,0 14px 24px rgba(0,0,0,.4)}
+  .info-aturan{margin-top:22px;font-size:clamp(1rem,2.2vw,1.3rem);opacity:.9}
+
+  /* ---------- RUMUS ---------- */
+  .rumus{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .rumus div{
+    background:linear-gradient(180deg,#fff9c4,#ffe082);
+    color:#4a2c00;border:4px solid var(--oranye);border-radius:18px;
+    padding:8px 10px;text-align:center;
+    font-size:clamp(1rem,2.6vw,1.8rem);font-weight:bold;
+  }
+  .rumus small{display:block;font-size:.62em;color:#a65400;letter-spacing:.5px}
+
+  /* ---------- HUD ---------- */
+  .hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+  .hud div{
+    background:rgba(255,255,255,.14);border-radius:16px;padding:6px 8px;text-align:center;
+    font-size:clamp(.85rem,2vw,1.25rem);border:2px solid rgba(255,255,255,.2);
+  }
+  .hud b{display:block;font-size:clamp(1.05rem,2.8vw,1.8rem);color:var(--kuning);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #nyawa{letter-spacing:2px}
+  .naik{animation:naik .5s}
+  @keyframes naik{0%{transform:scale(1)}50%{transform:scale(1.35)}100%{transform:scale(1)}}
+
+  /* ---------- LINTASAN ---------- */
+  .lintasan-box{padding:10px 8px 6px;margin-bottom:10px;border-radius:20px;background:rgba(0,0,0,.28);border:2px solid rgba(255,255,255,.18)}
+  .lintasan{position:relative;height:72px;margin:0 26px}
+  .garis{position:absolute;left:0;right:0;top:46px;height:6px;border-radius:6px;background:rgba(255,255,255,.25)}
+  .garis-isi{position:absolute;left:0;top:46px;height:6px;border-radius:6px;background:linear-gradient(90deg,var(--kuning),var(--pink));transition:width 1.1s ease;width:0}
+  .node{
+    position:absolute;top:34px;width:30px;height:30px;margin-left:-15px;
+    border-radius:50%;background:#2d2470;border:3px solid rgba(255,255,255,.4);
+    display:flex;align-items:center;justify-content:center;font-size:16px;
+    transition:all .5s;
+  }
+  .node.sampai{background:#fff;border-color:var(--kuning);box-shadow:0 0 14px var(--kuning)}
+  .node span.lbl{position:absolute;top:34px;font-size:11px;white-space:nowrap;display:none;color:#ddd}
+  .roket{
+    position:absolute;top:-4px;left:0;font-size:34px;
+    transform:translateX(-50%) rotate(45deg);
+    transition:left 1.1s cubic-bezier(.5,0,.2,1);
+    filter:drop-shadow(0 0 8px #ff9100);
+  }
+  .roket.terbang{animation:getar .12s infinite}
+  @keyframes getar{0%,100%{margin-top:0}50%{margin-top:3px}}
+  .tujuan{text-align:center;font-size:clamp(.95rem,2.2vw,1.3rem);margin-top:2px}
+  .tujuan b{color:var(--kuning)}
+  @media(min-width:760px){
+    .node span.lbl{display:block}
+    .lintasan{height:86px}
+  }
+
+  /* ---------- SOAL ---------- */
+  .soal-kartu{background:#fff;color:#1c1450;border-radius:26px;padding:clamp(14px,3vw,26px);box-shadow:0 10px 30px rgba(0,0,0,.4);border:5px solid var(--biru)}
+  .badge{display:inline-block;padding:4px 16px;border-radius:30px;background:var(--ungu2);color:#fff;font-weight:bold;font-size:clamp(.9rem,2vw,1.2rem);margin-bottom:8px}
+  .badge.balok{background:#00897b}
+  .badge.kubus{background:#e65100}
+  .soal-isi{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:center}
+  .gambar{flex:0 0 auto;width:min(260px,70%)}
+  .gambar svg{width:100%;height:auto;display:block}
+  .teks-soal{flex:1 1 280px;font-size:clamp(1.25rem,3.2vw,2.2rem);font-weight:bold;line-height:1.35}
+  .pilihan{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+  .opsi{
+    font:inherit;font-weight:bold;cursor:pointer;text-align:left;
+    font-size:clamp(1.3rem,3.4vw,2.2rem);
+    min-height:76px;padding:10px 16px;border-radius:22px;border:4px solid #fff;
+    color:#fff;display:flex;align-items:center;gap:12px;
+    box-shadow:0 6px 0 rgba(0,0,0,.28);
+    transition:transform .12s, filter .15s;
+  }
+  .opsi:nth-child(1){background:linear-gradient(180deg,#ff6b81,#e8344f)}
+  .opsi:nth-child(2){background:linear-gradient(180deg,#4fc3f7,#0288d1)}
+  .opsi:nth-child(3){background:linear-gradient(180deg,#ffd54f,#f9a825);color:#4a2c00}
+  .opsi:nth-child(4){background:linear-gradient(180deg,#66e08a,#1fa84f)}
+  .opsi:hover:not(:disabled){transform:translateY(-3px) scale(1.02)}
+  .opsi:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+  .opsi .huruf{
+    flex:0 0 auto;width:2.1em;height:2.1em;border-radius:50%;background:rgba(255,255,255,.9);
+    color:#1c1450;display:flex;align-items:center;justify-content:center;font-size:.85em
+  }
+  .opsi:disabled{cursor:default}
+  .opsi.benar{background:linear-gradient(180deg,#2ecc71,#0b8f40)!important;color:#fff!important;border-color:#fff59d;animation:naik .6s}
+  .opsi.salah{background:linear-gradient(180deg,#b0b0b0,#757575)!important;color:#fff!important;animation:goyang .4s}
+  .opsi.redup{filter:grayscale(.6) brightness(.8)}
+
+  .umpan{margin-top:14px;text-align:center;min-height:1.5em}
+  .umpan .teks{font-size:clamp(1.15rem,2.8vw,1.8rem);font-weight:bold;padding:10px 14px;border-radius:18px;display:inline-block}
+  .umpan .ok{background:#c8f7d6;color:#0b6b30}
+  .umpan .no{background:#ffe0e0;color:#a31515}
+
+  #mute{
+    position:fixed;right:12px;bottom:12px;z-index:5;
+    font-size:26px;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.4);color:#fff;
+    width:54px;height:54px;border-radius:50%;cursor:pointer;
+  }
+
+  /* ---------- SERTIFIKAT ---------- */
+  #akhir{text-align:center}
+  .judul-akhir{font-size:clamp(1.6rem,4.6vw,2.8rem);color:var(--kuning);margin-bottom:12px;text-shadow:0 3px 0 #e65100}
+  .sertifikat{
+    background:linear-gradient(135deg,#fffde7,#fff3c4);
+    color:#3b2300;border-radius:20px;padding:clamp(16px,4vw,34px);margin:0 auto;max-width:720px;
+    border:10px double #e6a100;position:relative;box-shadow:0 12px 36px rgba(0,0,0,.5);
+  }
+  .sertifikat .hias{font-size:clamp(2rem,6vw,3.4rem)}
+  .sertifikat h2{font-size:clamp(1.4rem,4.4vw,2.6rem);color:#b34700;letter-spacing:2px}
+  .sertifikat .diberikan{font-size:clamp(1rem,2.6vw,1.4rem);margin-top:6px}
+  .sertifikat .nama-siswa{
+    font-size:clamp(1.8rem,6vw,3.4rem);font-weight:bold;color:#2b1b6b;
+    border-bottom:4px dotted #e6a100;display:inline-block;padding:2px 20px;margin:6px 0 10px;
+    max-width:100%;overflow-wrap:anywhere;
+  }
+  .sertifikat .gelar{font-size:clamp(1.2rem,3.4vw,2rem);font-weight:bold;color:#00796b}
+  .sertifikat .skor-besar{
+    font-size:clamp(2.4rem,9vw,5rem);font-weight:bold;color:#e65100;line-height:1.1;margin:6px 0
+  }
+  .sertifikat .rincian{font-size:clamp(1rem,2.6vw,1.4rem);margin-top:4px}
+  .sertifikat .tgl{margin-top:10px;font-size:clamp(.9rem,2.2vw,1.2rem);opacity:.8}
+  .tombol-akhir{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+
+  .konfeti{position:fixed;top:-30px;z-index:4;font-size:26px;pointer-events:none;animation:jatuh linear forwards}
+  @keyframes jatuh{to{transform:translateY(110vh) rotate(540deg);opacity:.9}}
+
+  @media(max-width:560px){
+    .pilihan{grid-template-columns:1fr}
+    .opsi{min-height:68px}
+    .gambar{width:min(210px,70%)}
+  }
+  @media print{
+    body{background:#fff}
+    #stars,#mute,.tombol-akhir,.judul-akhir,.konfeti{display:none!important}
+    .wrap{padding:0}
+    .sertifikat{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+<div id="stars"></div>
+<button id="mute" title="Suara aktif/mati" aria-label="Suara aktif atau mati">🔊</button>
+
+<div class="wrap">
+
+  <!-- ========== LAYAR AWAL ========== -->
+  <section id="awal" class="screen aktif">
+    <div class="kartu">
+      <div class="roket-besar">🚀</div>
+      <h1>Kuis Roket Volume</h1>
+      <p class="sub">Jawab soal Volume Kubus &amp; Balok, antar roketmu ke planet-planet!</p>
+      <label class="nama" for="inputNama">Siapa nama astronotnya?</label>
+      <input id="inputNama" type="text" maxlength="25" placeholder="Ketik namamu di sini" autocomplete="off">
+      <div class="pesan-error" id="errNama"></div>
+      <button class="tombol" id="btnMulai">Mulai Terbang! 🚀</button>
+      <p class="info-aturan">10 soal • 3 nyawa ❤️❤️❤️ • Tiap jawaban benar +10 poin</p>
+    </div>
+  </section>
+
+  <!-- ========== LAYAR GAME ========== -->
+  <section id="game" class="screen">
+    <div class="rumus">
+      <div><small>RUMUS PENGINGAT</small>Volume Kubus = s × s × s</div>
+      <div><small>RUMUS PENGINGAT</small>Volume Balok = p × l × t</div>
+    </div>
+
+    <div class="hud">
+      <div>Astronot<b id="hNama">-</b></div>
+      <div>Soal<b id="hSoal">1/10</b></div>
+      <div>Skor<b id="hSkor">0</b></div>
+      <div>Nyawa<b id="nyawa">❤️❤️❤️</b></div>
+    </div>
+
+    <div class="lintasan-box">
+      <div class="lintasan" id="lintasan">
+        <div class="garis"></div>
+        <div class="garis-isi" id="garisIsi"></div>
+        <div class="roket" id="roket">🚀</div>
+      </div>
+      <div class="tujuan">Menuju: <b id="tujuan">Bulan</b></div>
+    </div>
+
+    <div class="soal-kartu">
+      <span class="badge" id="badge">Kubus</span>
+      <div class="soal-isi">
+        <div class="gambar" id="gambar"></div>
+        <div class="teks-soal" id="teksSoal"></div>
+      </div>
+      <div class="pilihan" id="pilihan"></div>
+      <div class="umpan" id="umpan"></div>
+      <div style="text-align:center">
+        <button class="tombol hijau" id="btnLanjut" style="display:none">Lanjut ➡️</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== LAYAR AKHIR ========== -->
+  <section id="akhir" class="screen">
+    <h2 class="judul-akhir" id="judulAkhir">Misi Selesai!</h2>
+    <div class="sertifikat">
+      <div class="hias">🌟🚀🌟</div>
+      <h2>SERTIFIKAT ASTRONOT</h2>
+      <p class="diberikan">Diberikan kepada:</p>
+      <div class="nama-siswa" id="sNama">-</div>
+      <p class="gelar" id="sGelar">Astronot</p>
+      <div class="skor-besar"><span id="sSkor">0</span> / 100</div>
+      <p class="rincian" id="sRincian"></p>
+      <p class="tgl" id="sTgl"></p>
+    </div>
+    <div class="tombol-akhir">
+      <button class="tombol hijau" id="btnUlang">Main Lagi 🔄</button>
+      <button class="tombol biru" id="btnCetak">Cetak 🖨️</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= BINTANG LATAR ================= */
+  (function buatBintang(){
+    var box = document.getElementById("stars");
+    for (var i = 0; i < 70; i++) {
+      var s = document.createElement("div");
+      var u = Math.random() * 3 + 1.5;
+      s.className = "star";
+      s.style.width = u + "px";
+      s.style.height = u + "px";
+      s.style.left = (Math.random() * 100) + "%";
+      s.style.top = (Math.random() * 100) + "%";
+      s.style.animationDelay = (Math.random() * 3) + "s";
+      s.style.animationDuration = (2 + Math.random() * 3) + "s";
+      box.appendChild(s);
+    }
+  })();
+
+  /* ================= SUARA (Web Audio API) ================= */
+  var ac = null;
+  var senyap = false;
+
+  function getCtx(){
+    try {
+      if (!ac) {
+        var C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return null;
+        ac = new C();
+      }
+      if (ac.state === "suspended") ac.resume();
+      return ac;
+    } catch (e) { return null; }
+  }
+
+  function nada(freq, mulai, durasi, tipe, vol){
+    if (senyap) return;
+    var a = getCtx();
+    if (!a) return;
+    try {
+      var o = a.createOscillator();
+      var g = a.createGain();
+      var t0 = a.currentTime + mulai;
+      o.type = tipe || "sine";
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.25, t0 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + durasi);
+      o.connect(g);
+      g.connect(a.destination);
+      o.start(t0);
+      o.stop(t0 + durasi + 0.05);
+    } catch (e) { /* abaikan */ }
+  }
+
+  function suaraBenar(){
+    nada(523.25, 0.00, 0.18, "triangle", 0.3);  // C5
+    nada(659.25, 0.12, 0.18, "triangle", 0.3);  // E5
+    nada(783.99, 0.24, 0.35, "triangle", 0.3);  // G5
+  }
+  function suaraSalah(){
+    nada(220, 0.00, 0.25, "sawtooth", 0.18);
+    nada(165, 0.20, 0.40, "sawtooth", 0.18);
+  }
+  function suaraAkhir(menang){
+    if (menang) {
+      var n = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+      for (var i = 0; i < n.length; i++) nada(n[i], i * 0.15, 0.25, "triangle", 0.28);
+    } else {
+      nada(392, 0.0, 0.3, "triangle", 0.25);
+      nada(330, 0.3, 0.3, "triangle", 0.25);
+      nada(262, 0.6, 0.5, "triangle", 0.25);
+    }
+  }
+  function suaraKlik(){ nada(600, 0, 0.08, "square", 0.1); }
+
+  var btnMute = document.getElementById("mute");
+  btnMute.addEventListener("click", function(){
+    senyap = !senyap;
+    btnMute.textContent = senyap ? "🔇" : "🔊";
+    if (!senyap) suaraKlik();
+  });
+
+  /* ================= DATA ================= */
+  // Tujuan roket: indeks 0 = Bumi (awal), 1..10 = tujuan tiap jawaban benar
+  var PLANET = [
+    {n: "Bumi", e: "🌍"},
+    {n: "Bulan", e: "🌙"},
+    {n: "Merkurius", e: "⚪"},
+    {n: "Venus", e: "🟠"},
+    {n: "Mars", e: "🔴"},
+    {n: "Jupiter", e: "🟤"},
+    {n: "Saturnus", e: "🪐"},
+    {n: "Uranus", e: "🔵"},
+    {n: "Neptunus", e: "🌀"},
+    {n: "Pluto", e: "🟣"},
+    {n: "Galaksi", e: "🌌"}
+  ];
+
+  // Soal: jenis, ukuran, teks, pengecoh (jawaban benar dihitung otomatis)
+  var BANK = [
+    {j: "kubus", d: [4], teks: "Sebuah kubus mempunyai panjang rusuk 4 cm. Berapa volume kubus tersebut?", p: [12, 16, 48]},
+    {j: "kubus", d: [5], teks: "Sebuah dadu besar berbentuk kubus dengan rusuk 5 cm. Berapa volumenya?", p: [15, 25, 100]},
+    {j: "kubus", d: [3], teks: "Kubus mainan memiliki rusuk 3 cm. Berapa volume kubus mainan itu?", p: [9, 18, 6]},
+    {j: "kubus", d: [6], teks: "Kotak kado berbentuk kubus dengan rusuk 6 cm. Berapa volumenya?", p: [18, 36, 72]},
+    {j: "kubus", d: [10], teks: "Sebuah bak air berbentuk kubus dengan rusuk 10 cm. Berapa volumenya?", p: [30, 100, 300]},
+    {j: "balok", d: [5, 4, 3], teks: "Sebuah balok berukuran panjang 5 cm, lebar 4 cm, dan tinggi 3 cm. Berapa volumenya?", p: [12, 20, 45]},
+    {j: "balok", d: [6, 2, 3], teks: "Kotak pensil berbentuk balok dengan p = 6 cm, l = 2 cm, dan t = 3 cm. Berapa volumenya?", p: [11, 12, 18]},
+    {j: "balok", d: [8, 5, 2], teks: "Sebuah balok memiliki panjang 8 cm, lebar 5 cm, dan tinggi 2 cm. Berapa volumenya?", p: [15, 40, 20]},
+    {j: "balok", d: [10, 4, 3], teks: "Akuarium kecil berbentuk balok dengan p = 10 cm, l = 4 cm, dan t = 3 cm. Berapa volumenya?", p: [17, 40, 70]},
+    {j: "balok", d: [7, 3, 2], teks: "Kardus berbentuk balok berukuran p = 7 cm, l = 3 cm, dan t = 2 cm. Berapa volumenya?", p: [12, 21, 14]}
+  ];
+
+  /* ================= GAMBAR SVG ================= */
+  function gambarBangun(jenis, d){
+    var f1, f2, f3;
+    if (jenis === "kubus") { f1 = "#ffd54f"; f2 = "#ffe9a0"; f3 = "#ffb300"; }
+    else { f1 = "#4dd0e1"; f2 = "#9bebf5"; f3 = "#00acc1"; }
+    var st = 'stroke="#1a237e" stroke-width="3" stroke-linejoin="round"';
+    var svg = '<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gambar ' + jenis + '">';
+    svg += '<polygon points="40,70 180,70 180,160 40,160" fill="' + f1 + '" ' + st + '/>';
+    svg += '<polygon points="40,70 90,35 230,35 180,70" fill="' + f2 + '" ' + st + '/>';
+    svg += '<polygon points="180,70 230,35 230,125 180,160" fill="' + f3 + '" ' + st + '/>';
+    var ts = 'font-family="Comic Sans MS,Trebuchet MS,Arial,sans-serif" font-weight="bold" fill="#1a237e"';
+    if (jenis === "kubus") {
+      svg += '<text x="110" y="187" text-anchor="middle" font-size="20" ' + ts + '>s = ' + d[0] + ' cm</text>';
+      svg += '<text x="28" y="120" text-anchor="end" font-size="20" ' + ts + '>s</text>';
+      svg += '<text x="240" y="90" text-anchor="start" font-size="20" ' + ts + '>s</text>';
+    } else {
+      svg += '<text x="110" y="187" text-anchor="middle" font-size="20" ' + ts + '>p = ' + d[0] + ' cm</text>';
+      svg += '<text x="30" y="120" text-anchor="end" font-size="20" ' + ts + '>t = ' + d[2] + '</text>';
+      svg += '<text x="238" y="90" text-anchor="start" font-size="20" ' + ts + '>l = ' + d[1] + '</text>';
+    }
+    svg += '</svg>';
+    return svg;
+  }
+
+  /* ================= ELEMEN ================= */
+  function $(id){ return document.getElementById(id); }
+  var scAwal = $("awal"), scGame = $("game"), scAkhir = $("akhir");
+
+  function tampil(layar){
+    var semua = [scAwal, scGame, scAkhir];
+    for (var i = 0; i < semua.length; i++) semua[i].classList.remove("aktif");
+    layar.classList.add("aktif");
+    window.scrollTo(0, 0);
+  }
+
+  /* ================= LINTASAN ================= */
+  function bangunLintasan(){
+    var lin = $("lintasan");
+    var lama = lin.querySelectorAll(".node");
+    for (var i = 0; i < lama.length; i++) lin.removeChild(lama[i]);
+    for (var k = 0; k < PLANET.length; k++) {
+      var nd = document.createElement("div");
+      nd.className = "node" + (k === 0 ? " sampai" : "");
+      nd.id = "node" + k;
+      nd.style.left = (k * 10) + "%";
+      nd.textContent = PLANET[k].e;
+      var lb = document.createElement("span");
+      lb.className = "lbl";
+      lb.textContent = PLANET[k].n;
+      nd.appendChild(lb);
+      lin.appendChild(nd);
+    }
+  }
+
+  function posisiRoket(){
+    var pct = (state.benar * 10) + "%";
+    $("roket").style.left = pct;
+    $("garisIsi").style.width = pct;
+  }
+
+  /* ================= STATE ================= */
+  var state = {
+    nama: "", soal: [], idx: 0, skor: 0, nyawa: 3, benar: 0, terkunci: false
+  };
+
+  function acak(arr){
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function hitung(q){
+    var h = 1;
+    for (var i = 0; i < q.d.length; i++) h *= q.d[i];
+    return h;
+  }
+
+  function pembahasan(q){
+    var v = hitung(q);
+    if (q.j === "kubus") {
+      return "Volume = s × s × s = " + q.d[0] + " × " + q.d[0] + " × " + q.d[0] + " = " + v + " cm³";
+    }
+    return "Volume = p × l × t = " + q.d[0] + " × " + q.d[1] + " × " + q.d[2] + " = " + v + " cm³";
+  }
+
+  /* ================= ALUR GAME ================= */
+  function mulaiGame(){
+    var nm = $("inputNama").value.replace(/\s+/g, " ").trim();
+    if (!nm) {
+      $("errNama").textContent = "Isi namamu dulu ya, calon astronot! 😊";
+      var inp = $("inputNama");
+      inp.classList.remove("goyang");
+      void inp.offsetWidth;
+      inp.classList.add("goyang");
+      inp.focus();
+      return;
+    }
+    $("errNama").textContent = "";
+    getCtx();            // aktifkan audio setelah interaksi pengguna
+    suaraKlik();
+
+    state.nama = nm;
+    state.soal = acak(BANK);
+    state.idx = 0;
+    state.skor = 0;
+    state.nyawa = 3;
+    state.benar = 0;
+    state.terkunci = false;
+
+    $("hNama").textContent = nm;
+    bangunLintasan();
+    posisiRoket();
+    perbaruiHUD();
+    tampil(scGame);
+    tampilSoal();
+  }
+
+  function perbaruiHUD(){
+    $("hSkor").textContent = state.skor;
+    $("hSoal").textContent = Math.min(state.idx + 1, 10) + "/10";
+    var h = "";
+    for (var i = 0; i < 3; i++) h += (i < state.nyawa) ? "❤️" : "🖤";
+    $("nyawa").textContent = h;
+    $("tujuan").textContent = PLANET[Math.min(state.benar + 1, 10)].n + " " + PLANET[Math.min(state.benar + 1, 10)].e;
+  }
+
+  function tampilSoal(){
+    var q = state.soal[state.idx];
+    var benar = hitung(q);
+    state.terkunci = false;
+
+    var badge = $("badge");
+    badge.textContent = (q.j === "kubus" ? "🧊 Volume Kubus" : "📦 Volume Balok");
+    badge.className = "badge " + q.j;
+
+    $("gambar").innerHTML = gambarBangun(q.j, q.d);
+    $("teksSoal").textContent = (state.idx + 1) + ". " + q.teks;
+    $("umpan").innerHTML = "";
+    $("btnLanjut").style.display = "none";
+
+    var opsi = acak([benar].concat(q.p));
+    var huruf = ["A", "B", "C", "D"];
+    var box = $("pilihan");
+    box.innerHTML = "";
+    for (var i = 0; i < opsi.length; i++) {
+      (function(nilai, h){
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "opsi";
+        b.setAttribute("data-nilai", nilai);
+        var sp = document.createElement("span");
+        sp.className = "huruf";
+        sp.textContent = h;
+        var tx = document.createElement("span");
+        tx.textContent = nilai + " cm³";
+        b.appendChild(sp);
+        b.appendChild(tx);
+        b.addEventListener("click", function(){ jawab(b, nilai); });
+        box.appendChild(b);
+      })(opsi[i], huruf[i]);
+    }
+    perbaruiHUD();
+  }
+
+  function jawab(tombol, nilai){
+    if (state.terkunci) return;
+    state.terkunci = true;
+
+    var q = state.soal[state.idx];
+    var benar = hitung(q);
+    var semua = $("pilihan").querySelectorAll(".opsi");
+    var i;
+    for (i = 0; i < semua.length; i++) semua[i].disabled = true;
+
+    var umpan = $("umpan");
+
+    if (nilai === benar) {
+      tombol.classList.add("benar");
+      for (i = 0; i < semua.length; i++) if (semua[i] !== tombol) semua[i].classList.add("redup");
+      state.skor += 10;
+      state.benar += 1;
+      suaraBenar();
+      umpan.innerHTML = '<div class="teks ok">🎉 Hebat, benar! +10 poin<br><small>' + pembahasan(q) + '</small></div>';
+      terbangkan();
+      var s = $("hSkor"); s.classList.remove("naik"); void s.offsetWidth; s.classList.add("naik");
+    } else {
+      tombol.classList.add("salah");
+      for (i = 0; i < semua.length; i++) {
+        if (Number(semua[i].getAttribute("data-nilai")) === benar) semua[i].classList.add("benar");
+        else if (semua[i] !== tombol) semua[i].classList.add("redup");
+      }
+      state.nyawa -= 1;
+      suaraSalah();
+      umpan.innerHTML = '<div class="teks no">😢 Belum tepat. Jawaban benar: ' + benar + ' cm³<br><small>' + pembahasan(q) + '</small></div>';
+      var n = $("nyawa"); n.classList.remove("goyang"); void n.offsetWidth; n.classList.add("goyang");
+    }
+
+    $("hSkor").textContent = state.skor;
+    var hati = "";
+    for (i = 0; i < 3; i++) hati += (i < state.nyawa) ? "❤️" : "🖤";
+    $("nyawa").textContent = hati;
+
+    var selesai = (state.nyawa <= 0) || (state.idx >= state.soal.length - 1);
+    var lanjut = $("btnLanjut");
+    lanjut.textContent = selesai ? "Lihat Sertifikat 🏆" : "Lanjut ➡️";
+    lanjut.style.display = "inline-block";
+    lanjut.focus();
+  }
+
+  function terbangkan(){
+    var r = $("roket");
+    r.classList.add("terbang");
+    posisiRoket();
+    var k = state.benar;
+    setTimeout(function(){
+      r.classList.remove("terbang");
+      var nd = $("node" + k);
+      if (nd) nd.classList.add("sampai");
+      $("tujuan").textContent = PLANET[Math.min(k + 1, 10)].n + " " + PLANET[Math.min(k + 1, 10)].e;
+    }, 1100);
+  }
+
+  function lanjutSoal(){
+    suaraKlik();
+    var selesai = (state.nyawa <= 0) || (state.idx >= state.soal.length - 1);
+    if (selesai) { tampilAkhir(); return; }
+    state.idx += 1;
+    tampilSoal();
+  }
+
+  /* ================= LAYAR AKHIR ================= */
+  function gelar(skor){
+    if (skor >= 100) return "🏆 Astronot Super Jenius";
+    if (skor >= 70) return "🥇 Astronot Hebat";
+    if (skor >= 40) return "🥈 Astronot Pemberani";
+    return "🥉 Calon Astronot Cerdas";
+  }
+
+  function tampilAkhir(){
+    var habis = state.nyawa <= 0;
+    $("judulAkhir").textContent = habis ? "Nyawa habis, tapi tetap semangat! 💪" : "Misi Selesai! 🎉";
+    $("sNama").textContent = state.nama;
+    $("sGelar").textContent = gelar(state.skor);
+    $("sSkor").textContent = state.skor;
+    $("sRincian").textContent = "Jawaban benar: " + state.benar + " soal • Roket sampai di " + PLANET[state.benar].n + " " + PLANET[state.benar].e;
+    $("sTgl").textContent = new Date().toLocaleDateString("id-ID", {day: "numeric", month: "long", year: "numeric"});
+    tampil(scAkhir);
+    var bagus = state.skor >= 70;
+    suaraAkhir(bagus);
+    if (bagus) konfeti();
+  }
+
+  function konfeti(){
+    var emo = ["🎉", "⭐", "🌟", "✨", "🎊", "🚀"];
+    for (var i = 0; i < 28; i++) {
+      var e = document.createElement("div");
+      e.className = "konfeti";
+      e.textContent = emo[Math.floor(Math.random() * emo.length)];
+      e.style.left = (Math.random() * 100) + "vw";
+      e.style.animationDuration = (2.5 + Math.random() * 2.5) + "s";
+      e.style.animationDelay = (Math.random() * 1.2) + "s";
+      document.body.appendChild(e);
+      (function(el){ setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 7000); })(e);
+    }
+  }
+
+  function ulang(){
+    suaraKlik();
+    $("inputNama").value = state.nama;
+    tampil(scAwal);
+    $("inputNama").focus();
+  }
+
+  /* ================= EVENT ================= */
+  $("btnMulai").addEventListener("click", mulaiGame);
+  $("inputNama").addEventListener("keydown", function(e){ if (e.key === "Enter") mulaiGame(); });
+  $("btnLanjut").addEventListener("click", lanjutSoal);
+  $("btnUlang").addEventListener("click", ulang);
+  $("btnCetak").addEventListener("click", function(){ window.print(); });
+
+  // Pintasan keyboard: tombol A/B/C/D untuk menjawab
+  document.addEventListener("keydown", function(e){
+    if (!scGame.classList.contains("aktif")) return;
+    var k = e.key.toUpperCase();
+    var idx = ["A", "B", "C", "D"].indexOf(k);
+    if (idx > -1 && !state.terkunci) {
+      var b = $("pilihan").querySelectorAll(".opsi")[idx];
+      if (b) b.click();
+    }
+  });
+})();
+</script>
+</body>
+</html>
